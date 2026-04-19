@@ -383,7 +383,7 @@ func (s *TransferService) addFileToZip(zipWriter *zip.Writer, filePath string, z
 }
 
 func (s *TransferService) ExtractZip(zipPath string, destDir string, taskID string) error {
-	task, ok := s.GetTask(taskID)
+	_, ok := s.GetTask(taskID)
 	if !ok {
 		return fmt.Errorf("task not found: %s", taskID)
 	}
@@ -665,7 +665,6 @@ func (s *TransferService) RequestTransfer(peerAddress string, taskID string) err
 
 	url := fmt.Sprintf("http://%s/api/transfer/request", peerAddress)
 
-	filesJSON, _ := json.Marshal(task.Files)
 	payload := map[string]interface{}{
 		"taskID":    taskID,
 		"peerName":  System().GetLocalIp(nil),
