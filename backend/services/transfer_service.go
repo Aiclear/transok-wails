@@ -122,16 +122,17 @@ func (s *TransferService) CreateSendTask(peerAddress string, peerName string, fi
 		}
 
 		if info.IsDir() {
-			dirFiles, dirSize, err := s.scanDirectory(filePath, "")
+			dirName := info.Name()
+			dirFiles, dirSize, err := s.scanDirectory(filePath, dirName)
 			if err != nil {
 				return nil, err
 			}
 			files = append(files, FileItem{
-				Name:    info.Name(),
+				Name:    dirName,
 				Path:    filePath,
 				Size:    dirSize,
 				IsDir:   true,
-				RelPath: "",
+				RelPath: dirName,
 			})
 			files = append(files, dirFiles...)
 			totalSize += dirSize
@@ -141,7 +142,7 @@ func (s *TransferService) CreateSendTask(peerAddress string, peerName string, fi
 				Path:    filePath,
 				Size:    info.Size(),
 				IsDir:   false,
-				RelPath: "",
+				RelPath: info.Name(),
 			})
 			totalSize += info.Size()
 		}
