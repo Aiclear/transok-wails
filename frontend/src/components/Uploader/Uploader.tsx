@@ -17,6 +17,7 @@ export interface FileInfo {
   Path: string // 文件在设备中的绝对路径
   Type: string // 文件类型/扩展名
   Text?: string // 纯文本
+  IsDir?: boolean // 是否为目录
 }
 
 export interface UploaderEvent {
