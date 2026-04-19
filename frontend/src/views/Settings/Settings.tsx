@@ -8,6 +8,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Set, Get, GetKeys } from '@wa/services/StorageService'
 import { useRef } from 'react'
 import { Stop } from '@wa/app/ginService'
+import {
+  SelectDirectory,
+  OpenDirectory,
+  GetCurrentSaveDir,
+  UpdateSaveDir
+} from '@wa/services/TransferService'
+import { Button } from '@/components/ui/button'
+import { toast } from 'sonner'
 export interface ISettingItem {
   icon?: string
   label: string
@@ -15,16 +23,13 @@ export interface ISettingItem {
   [key: string]: any
 }
 
-/**
- * Settings page
- * @returns
- */
 const Settings: React.FC = () => {
   const [version, setVersion] = useState('')
   const [appInfo, setAppInfo] = useState<Record<string, string>>({})
   const [language, setLanguage] = useState<string | null>(null)
   const [port, setPort] = useState<string>('9482')
   const [deviceName, setDeviceName] = useState<string>('')
+  const [saveDir, setSaveDir] = useState<string>('')
   const { t, i18n } = useTranslation()
 
   const defaultLanguage = useRef()
@@ -57,7 +62,7 @@ const Settings: React.FC = () => {
             <input
               className="w-16 text-right text-(text 3.5)"
               value={port}
-              onChange={async e => {
+              onChange={async (e) => {
                 const value = e.target.value
                 if (!/^\d*$/.test(value)) return
 
@@ -66,7 +71,6 @@ const Settings: React.FC = () => {
 
                 setPort(value)
                 Stop()
-                // Save port value to storage
                 await Set('port', value)
               }}
               placeholder="9482"
@@ -84,7 +88,7 @@ const Settings: React.FC = () => {
             <input
               className="w-16 text-right text-(text 3.5)"
               value={deviceName}
-              onChange={async e => {
+              onChange={async (e) => {
                 const value = e.target.value
                 setDeviceName(value.replace(/[^a-zA-Z0-9]/g, ''))
                 Stop()
@@ -94,6 +98,38 @@ const Settings: React.FC = () => {
             />
           </div>
         </>
+      )
+    },
+    {
+      icon: 'i-tabler:folder',
+      label: t('settings.saveDir'),
+      node: (
+        <div className="flex items-center gap-2">
+          <span className="text-(3.5 text2) truncate max-w-32">{saveDir}</span>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={async () => {
+              const dir = await SelectDirectory()
+              if (dir) {
+                setSaveDir(dir)
+                await UpdateSaveDir(dir)
+                toast.success('Save directory updated')
+              }
+            }}>
+            <div className="i-tabler:edit mr-1"></div>
+            {t('common.open')}
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={async () => {
+              await OpenDirectory('')
+            }}>
+            <div className="i-tabler:folder-open mr-1"></div>
+            {t('transfer.openSaveDir')}
+          </Button>
+        </div>
       )
     }
   ]
@@ -132,10 +168,6 @@ const Settings: React.FC = () => {
     }
   ]
 
-  /**
-   * Change language
-   * @param lang Language
-   */
   const changeLanguage = (lang: string) => {
     i18n.changeLanguage(lang)
     Set('language', lang)
@@ -156,11 +188,17 @@ const Settings: React.FC = () => {
     setLanguage(lang)
     defaultLanguage.current = lang
   }
+
+  const loadSaveDir = async () => {
+    const dir = await GetCurrentSaveDir()
+    setSaveDir(dir)
+  }
+
   useEffect(() => {
     GetVersion().then(setVersion)
     GetAppInfo().then(setAppInfo)
     getLanguageFromDb()
-    Get('port').then(async savedPort => {
+    Get('port').then(async (savedPort) => {
       if (!savedPort) {
         await Set('port', '9482')
         setPort('9482')
@@ -170,6 +208,7 @@ const Settings: React.FC = () => {
     })
 
     Get('uname').then(setDeviceName)
+    loadSaveDir()
   }, [])
 
   const renderItem = (item: ISettingItem) => {
@@ -193,7 +232,7 @@ const Settings: React.FC = () => {
             <h1 className="font-900 text-(6 text) line-height-1em ml-2">{t('settings.title.settings')}</h1>
           </div>
         </header>
-        <main>
+        <main className="overflow-auto hide-scrollbar">
           <h5 className="font-900 mt-6 text-text2">{t('settings.title.common')}</h5>
           <div className="rd-2 border-(2 solid border/40) mt-2">
             {commonSettings.map((item, index) => (
