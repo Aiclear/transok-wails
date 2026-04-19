@@ -104,31 +104,37 @@ const Settings: React.FC = () => {
       icon: 'i-tabler:folder',
       label: t('settings.saveDir'),
       node: (
-        <div className="flex items-center gap-2">
-          <span className="text-(3.5 text2) truncate max-w-32">{saveDir}</span>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={async () => {
-              const dir = await SelectDirectory()
-              if (dir) {
-                setSaveDir(dir)
-                await UpdateSaveDir(dir)
-                toast.success('Save directory updated')
-              }
-            }}>
-            <div className="i-tabler:edit mr-1"></div>
-            {t('common.open')}
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={async () => {
-              await OpenDirectory('')
-            }}>
-            <div className="i-tabler:folder-open mr-1"></div>
-            {t('transfer.openSaveDir')}
-          </Button>
+        <div className="flex flex-col items-end gap-1 min-w-48">
+          <div
+            className="text-(3 text2) text-right break-all cursor-help"
+            title={saveDir}>
+            {saveDir}
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={async () => {
+                const dir = await SelectDirectory()
+                if (dir) {
+                  setSaveDir(dir)
+                  await UpdateSaveDir(dir)
+                  toast.success('Save directory updated')
+                }
+              }}>
+              <div className="i-tabler:edit mr-1"></div>
+              选择
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={async () => {
+                await OpenDirectory('')
+              }}>
+              <div className="i-tabler:folder-open mr-1"></div>
+              打开
+            </Button>
+          </div>
         </div>
       )
     }

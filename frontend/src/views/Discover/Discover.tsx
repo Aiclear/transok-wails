@@ -6,7 +6,7 @@ import { handlers } from '@wa/models'
 import { cn } from '@/lib/utils'
 import { BrowserOpenURL } from '@runtime/runtime'
 import { GetLocalIp } from '@wa/services/SystemService'
-import { SelectFiles, GetFile } from '@wa/services/fileService'
+import { SelectFiles, GetFile, SelectDirectory } from '@wa/services/fileService'
 import { FileInfo } from '@/components/Uploader/Uploader'
 import { calcFileSize } from '@/utils/file.util'
 import { toast } from 'sonner'
@@ -108,10 +108,26 @@ const Discover: React.FC = () => {
           return await GetFile(path)
         })
       )
-      setSelectedFiles(files.filter(f => f !== null) as FileInfo[])
+      const validFiles = files.filter(f => f !== null) as FileInfo[]
+      setSelectedFiles(prev => [...prev, ...validFiles])
     } catch (error) {
       console.error('Failed to select files:', error)
       toast.error(t('discover.selectFilesToSend'))
+    }
+  }
+
+  const handleSelectDirectory = async () => {
+    try {
+      const dirPath = await SelectDirectory()
+      if (!dirPath) return
+
+      const dirInfo = await GetFile(dirPath)
+      if (dirInfo) {
+        setSelectedFiles(prev => [...prev, dirInfo])
+      }
+    } catch (error) {
+      console.error('Failed to select directory:', error)
+      toast.error('Failed to select directory')
     }
   }
 
@@ -235,6 +251,14 @@ const Discover: React.FC = () => {
         <div className="flex items-center gap-2">
           <Button
             size="sm"
+            variant="outline"
+            onClick={handleSelectDirectory}
+            disabled={isSending}>
+            <div className="i-tabler:folder-plus mr-1"></div>
+            选择目录
+          </Button>
+          <Button
+            size="sm"
             variant="destructive"
             onClick={handleSelectFiles}
             disabled={isSending}>
@@ -260,7 +284,11 @@ const Discover: React.FC = () => {
           <div className="flex flex-col gap-1 max-h-24 overflow-auto">
             {selectedFiles.map((file, idx) => (
               <div key={idx} className="flex items-center justify-between text-(3.5 text2)">
-                <span className="truncate">{file.Name}</span>
+                <span className="truncate flex items-center gap-1">
+                  {file.IsDir && <div className="i-tabler:folder text-pri min-h-3.5 min-w-3.5"></div>}
+                  <span>{file.Name}</span>
+                  {file.IsDir && <span className="text-(2.5 text-pri/70)">(目录)</span>}
+                </span>
                 <div className="flex items-center gap-2">
                   <span>{calcFileSize(file.Size)}</span>
                   <div

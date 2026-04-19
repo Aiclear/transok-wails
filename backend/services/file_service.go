@@ -16,11 +16,12 @@ type fileService struct {
 }
 
 type FileInfo struct {
-	Path string
-	Name string
-	Size int64
-	Type string
-	Text string
+	Path  string
+	Name  string
+	Size  int64
+	Type  string
+	Text  string
+	IsDir bool
 }
 
 var file *fileService
@@ -41,7 +42,6 @@ func (c *fileService) Start(ctx context.Context) {
 
 /* Select multiple files */
 func (c *fileService) SelectFiles() []string {
-	// Open file selection dialog, allowing multiple selection
 	files, err := runtime.OpenMultipleFilesDialog(c.ctx, runtime.OpenDialogOptions{
 		Title: "Select File",
 	})
@@ -53,20 +53,57 @@ func (c *fileService) SelectFiles() []string {
 	return files
 }
 
+/* Select a single directory */
+func (c *fileService) SelectDirectory() string {
+	dir, err := runtime.OpenDirectoryDialog(c.ctx, runtime.OpenDialogOptions{
+		Title: "Select Directory",
+	})
+
+	if err != nil {
+		return ""
+	}
+
+	return dir
+}
+
+func (c *fileService) calcDirSize(path string) int64 {
+	var size int64
+	filepath.Walk(path, func(_ string, info os.FileInfo, err error) error {
+		if err != nil {
+			return err
+		}
+		if !info.IsDir() {
+			size += info.Size()
+		}
+		return nil
+	})
+	return size
+}
+
 /* Get FileInfo object by absolute file path */
 func (c *fileService) GetFile(path string) *FileInfo {
-	// Get file information
 	fileInfo, err := os.Stat(path)
 	if err != nil {
 		return nil
 	}
 
-	// Return file object
+	var size int64
+	var fileType string
+
+	if fileInfo.IsDir() {
+		size = c.calcDirSize(path)
+		fileType = "directory"
+	} else {
+		size = fileInfo.Size()
+		fileType = strings.TrimPrefix(strings.ToLower(filepath.Ext(path)), ".")
+	}
+
 	return &FileInfo{
-		Path: path,
-		Name: fileInfo.Name(),
-		Size: fileInfo.Size(),
-		Type: strings.TrimPrefix(strings.ToLower(filepath.Ext(path)), "."),
+		Path:  path,
+		Name:  fileInfo.Name(),
+		Size:  size,
+		Type:  fileType,
+		IsDir: fileInfo.IsDir(),
 	}
 }
 
