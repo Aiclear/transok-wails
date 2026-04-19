@@ -32,6 +32,7 @@ func main() {
 	discoverSvc := services.GetDiscoverService()
 	shareSvc := services.Share()
 	storageSvc := services.Storage()
+	transferSvc := services.Transfer()
 	ginSvc := app.Gin()
 	logger.InitLogger()
 	appInfo := sysSvc.GetAppInfo()
@@ -74,6 +75,7 @@ func main() {
 			storageSvc.Init(ctx)
 			discoverSvc.Start()
 			shareSvc.Start(ctx)
+			transferSvc.Start(ctx)
 			/* Subscribe to mDNS messages */
 			mdns.GetDispatcher().Subscribe(mdns_handlers.GetDiscoverHandler())
 			mdns.GetDispatcher().Subscribe(mdns_handlers.NewPingHandler())
@@ -85,6 +87,7 @@ func main() {
 			ginSvc,
 			shareSvc,
 			discoverSvc,
+			transferSvc,
 			mdns_handlers.GetDiscoverHandler(),
 		},
 		Mac: &mac.Options{
