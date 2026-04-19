@@ -2,10 +2,8 @@ package apis
 
 import (
 	"encoding/json"
-	"fmt"
 	"io"
 	"strconv"
-	"strings"
 	"transok/backend/domain/resp"
 	"transok/backend/services"
 	"transok/backend/utils/logger"
@@ -260,11 +258,9 @@ func (t *TransferApi) SetSaveDir(c *gin.Context) {
 func (t *TransferApi) OpenSaveDir(c *gin.Context) {
 	dir := services.Transfer().GetSaveDir()
 
-	dir = strings.ReplaceAll(dir, "/", "\\")
-
-	cmd := fmt.Sprintf(`explorer "%s"`, dir)
-	if err := c.Request.Context().Err(); err != nil {
-		logger.Error("Context error", zap.Error(err))
+	err := services.Transfer().OpenDirectory(dir)
+	if err != nil {
+		logger.Error("Failed to open directory", zap.String("dir", dir), zap.Error(err))
 	}
 
 	logger.Info("Opening save directory", zap.String("dir", dir))
