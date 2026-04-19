@@ -48,6 +48,11 @@
                 "noContent": "内容なし",
                 "editText": "プレーンテキストを編集",
                 "enterContent": "内容を入力してください"
+            },
+            "contextMenu": {
+                "openDirectory": "ファイルの場所を開く",
+                "pureTextNoPath": "プレーンテキストにはファイルパスがありません",
+                "openFailed": "ディレクトリを開くのに失敗しました"
             }
         }
     },

@@ -4,11 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"os"
+	"os/exec"
 	"path/filepath"
+	goRuntime "runtime"
 	"strings"
 	"sync"
 
-	"github.com/wailsapp/wails/v2/pkg/runtime"
+	wailsRuntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 type fileService struct {
@@ -42,7 +44,7 @@ func (c *fileService) Start(ctx context.Context) {
 /* Select multiple files */
 func (c *fileService) SelectFiles() []string {
 	// Open file selection dialog, allowing multiple selection
-	files, err := runtime.OpenMultipleFilesDialog(c.ctx, runtime.OpenDialogOptions{
+	files, err := wailsRuntime.OpenMultipleFilesDialog(c.ctx, wailsRuntime.OpenDialogOptions{
 		Title: "Select File",
 	})
 
@@ -100,4 +102,27 @@ func (c *fileService) GetShareList() []FileInfo {
 
 	storage.Set("share-list", validFiles)
 	return validFiles
+}
+
+/* Open the directory where the file is located and select the file */
+func (c *fileService) OpenFileDirectory(filePath string) error {
+	if _, err := os.Stat(filePath); err != nil {
+		return err
+	}
+
+	var cmd *exec.Cmd
+	switch goRuntime.GOOS {
+	case "windows":
+		cmd = exec.Command("explorer", "/select,", filePath)
+	case "darwin":
+		cmd = exec.Command("open", "-R", filePath)
+	case "linux":
+		dir := filepath.Dir(filePath)
+		cmd = exec.Command("xdg-open", dir)
+	default:
+		dir := filepath.Dir(filePath)
+		cmd = exec.Command("xdg-open", dir)
+	}
+
+	return cmd.Start()
 }
