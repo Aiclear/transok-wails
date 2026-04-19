@@ -48,6 +48,11 @@
                 "noContent": "無內容",
                 "editText": "編輯純文本",
                 "enterContent": "請輸入內容"
+            },
+            "contextMenu": {
+                "openDirectory": "打開文件所在目錄",
+                "pureTextNoPath": "純文本沒有文件路徑",
+                "openFailed": "打開目錄失敗"
             }
         }
     },

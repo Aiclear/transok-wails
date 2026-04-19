@@ -1,4 +1,4 @@
-import { useState, useRef, forwardRef, useImperativeHandle, useEffect, useMemo } from 'react'
+import { useState, useRef, forwardRef, useImperativeHandle, useEffect, useMemo, useCallback } from 'react'
 import { cn } from '@/lib/utils'
 import { Button } from '../ui/button'
 import { GetFile, SelectFiles } from '@wa/services/fileService'
@@ -10,6 +10,7 @@ import { calcFileSize } from '@/utils/file.util'
 import React from 'react'
 import _ from 'lodash'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 // 定义文件信息接口
 export interface FileInfo {
   Name: string
@@ -48,6 +49,17 @@ export const Uploader = forwardRef<UploaderRef, UploaderProps>(
     const [isDragging, setIsDragging] = useState(false)
     const [isRunning, setIsRunning] = useState(false)
     const [selectedFiles, setSelectedFiles] = useState<FileInfo[]>([])
+    const [contextMenu, setContextMenu] = useState<{
+      visible: boolean
+      x: number
+      y: number
+      file: FileInfo | null
+    }>({
+      visible: false,
+      x: 0,
+      y: 0,
+      file: null
+    })
     const { confirm } = useConfirm()
     const handleClick = async () => {
       try {
@@ -76,6 +88,62 @@ export const Uploader = forwardRef<UploaderRef, UploaderProps>(
       setSelectedFiles(files || [])
       onFileSelect?.(files || [])
     }
+
+    const openFileDirectory = useCallback(async (file: FileInfo) => {
+      if (file.Type === 'pure-text') {
+        toast.info(t('home.upload.contextMenu.pureTextNoPath'))
+        return
+      }
+      try {
+        const result = await window['go']['services']['fileService']['OpenFileDirectory'](file.Path)
+        if (result !== undefined && result !== null) {
+          toast.error(t('home.upload.contextMenu.openFailed'))
+        }
+      } catch (error) {
+        console.error('Open file directory failed:', error)
+        toast.error(t('home.upload.contextMenu.openFailed'))
+      }
+    }, [t])
+
+    const handleContextMenu = useCallback(
+      (e: React.MouseEvent, file: FileInfo) => {
+        e.preventDefault()
+        e.stopPropagation()
+        setContextMenu({
+          visible: true,
+          x: e.clientX,
+          y: e.clientY,
+          file
+        })
+      },
+      []
+    )
+
+    const closeContextMenu = useCallback(() => {
+      setContextMenu(prev => ({
+        ...prev,
+        visible: false
+      }))
+    }, [])
+
+    useEffect(() => {
+      const handleClickOutside = () => closeContextMenu()
+      const handleKeyDown = (e: KeyboardEvent) => {
+        if (e.key === 'Escape') {
+          closeContextMenu()
+        }
+      }
+
+      if (contextMenu.visible) {
+        document.addEventListener('click', handleClickOutside)
+        document.addEventListener('keydown', handleKeyDown)
+      }
+
+      return () => {
+        document.removeEventListener('click', handleClickOutside)
+        document.removeEventListener('keydown', handleKeyDown)
+      }
+    }, [contextMenu.visible, closeContextMenu])
 
     const actionList /* 文件列表操作 */ = useMemo(() => {
       return [
@@ -217,7 +285,9 @@ export const Uploader = forwardRef<UploaderRef, UploaderProps>(
 
       return (
         <>
-          <div className="flex items-center border-2 border-solid border-border rounded-lg p-2">
+          <div
+            className="flex items-center border-2 border-solid border-border rounded-lg p-2"
+            onContextMenu={e => handleContextMenu(e, file)}>
             <div className="flex items-center gap-2 truncate flex-1">
               <div
                 className={cn(
@@ -305,6 +375,28 @@ export const Uploader = forwardRef<UploaderRef, UploaderProps>(
             <div className="h-25"></div>
           </div>
         </div>
+
+        {contextMenu.visible && contextMenu.file && (
+          <div
+            className="fixed z-50 bg-bg2 border border-border rounded-lg shadow-lg py-1 min-w-32"
+            style={{
+              left: contextMenu.x,
+              top: contextMenu.y
+            }}
+            onClick={e => e.stopPropagation()}>
+            <div
+              className="px-3 py-2 hover:bg-pri/20 cursor-pointer flex items-center gap-2 text-3.5"
+              onClick={() => {
+                if (contextMenu.file) {
+                  openFileDirectory(contextMenu.file)
+                }
+                closeContextMenu()
+              }}>
+              <div className="i-tabler:folder-open text-text"></div>
+              <span>{t('home.upload.contextMenu.openDirectory')}</span>
+            </div>
+          </div>
+        )}
       </div>
     )
   }
