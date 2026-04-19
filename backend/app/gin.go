@@ -202,6 +202,24 @@ func (c *ginService) SetupRoutes() {
 		discover.GET("/ping", con.Ping)
 	}
 
+	transfer := c.server.Group("/api/transfer")
+	{
+		con := apis.TransferApi{}
+		transfer.POST("/create", con.CreateSendTask)
+		transfer.GET("/task", con.GetTask)
+		transfer.GET("/tasks", con.GetAllTasks)
+		transfer.POST("/cancel", con.CancelTask)
+		transfer.POST("/start", con.StartTransfer)
+		transfer.POST("/accept", con.AcceptTransfer)
+		transfer.POST("/reject", con.RejectTransfer)
+		transfer.POST("/receive", con.ReceiveFile)
+		transfer.POST("/request", con.RequestTransfer)
+		transfer.GET("/save-dir", con.GetSaveDir)
+		transfer.POST("/save-dir", con.SetSaveDir)
+		transfer.POST("/open-save-dir", con.OpenSaveDir)
+		transfer.POST("/clear", con.ClearCompletedTasks)
+	}
+
 	for _, route := range c.server.Routes() {
 		fmt.Printf("Method: %s, Path: %s\n", route.Method, route.Path)
 	}

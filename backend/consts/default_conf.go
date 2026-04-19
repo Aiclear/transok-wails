@@ -24,6 +24,16 @@ var APP_INFO = map[string]string{
 	"email":   "bent2685@outlook.com",
 }
 
+// mDNS Message Types
+const (
+	MsgTypeDiscover       = "DISCOVER"
+	MsgTypePing           = "PING"
+	MsgTypeTransferReq    = "TRANSFER_REQ"
+	MsgTypeTransferAccept = "TRANSFER_ACCEPT"
+	MsgTypeTransferReject = "TRANSFER_REJECT"
+	MsgTypeTransferCancel = "TRANSFER_CANCEL"
+)
+
 type DiscoverPayload struct {
 	Type    string
 	Sender  string
